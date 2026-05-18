@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOX Mobile — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #C8C8D0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* ── Phone shell ── */
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    border-radius: 50px;
+    position: relative;
+    overflow: hidden;
+    background: #F2F2F7;
+    box-shadow:
+      0 0 0 2px #C6C6C8,
+      0 0 0 7px #1A1A1C,
+      0 40px 100px rgba(0,0,0,0.55);
+    flex-shrink: 0;
+  }
+
+  /* ── Screens ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: #F2F2F7;
+    overflow: hidden;
+  }
+  .screen.active { display: flex; }
+
+  /* ── Status bar ── */
+  .status-bar {
+    height: 54px;
+    background: #fff;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 20px 10px;
+    flex-shrink: 0;
+  }
+  .status-time { font-size: 15px; font-weight: 600; color: #1A1A1C; }
+  .status-icons { display: flex; align-items: center; gap: 6px; color: #1A1A1C; font-size: 13px; }
+  .status-icons .material-icons { font-size: 16px; }
+
+  /* ── Nav bar ── */
+  .nav-bar {
+    height: 52px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid #E5E5EA;
+    flex-shrink: 0;
+  }
+  .nav-bar-logo {
+    font-size: 22px;
+    font-weight: 800;
+    color: #E30613;
+    letter-spacing: 1px;
+  }
+  .nav-icon { color: #1A1A1C; cursor: pointer; display: flex; align-items: center; }
+  .nav-icon .material-icons { font-size: 24px; }
+
+  /* ── Scrollable content area ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ── Storage card (greeting) ── */
+  .storage-card {
+    margin: 12px 16px 0;
+    background: #fff;
+    border-radius: 16px;
+    border-left: 3px solid #E30613;
+    padding: 14px 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .storage-greeting { font-size: 13px; color: #8E8E93; margin-bottom: 2px; }
+  .storage-name { font-size: 18px; font-weight: 700; color: #1A1A1C; }
+  .storage-project { font-size: 12px; color: #8E8E93; margin-bottom: 10px; }
+  .storage-bar-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .storage-label { font-size: 12px; color: #8E8E93; }
+  .storage-amount { font-size: 12px; font-weight: 600; color: #1A1A1C; }
+  .storage-bar-track {
+    width: 100%; height: 6px; background: #E5E5EA; border-radius: 3px; overflow: hidden;
+  }
+  .storage-bar-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, #E30613 0%, #FF6B6B 100%);
+    width: 29.6%; /* 14.8/50 */
+  }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px 8px;
+  }
+  .section-title { font-size: 17px; font-weight: 700; color: #1A1A1C; }
+  .section-see-all { font-size: 14px; font-weight: 500; color: #E30613; cursor: pointer; }
+
+  /* ── Quick actions ── */
+  .quick-actions {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+  }
+  .quick-actions::-webkit-scrollbar { display: none; }
+  .quick-action-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 12px;
+    border-radius: 16px;
+    min-width: 78px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+  .quick-action-tile:active { opacity: 0.7; }
+  .quick-action-tile .material-icons { font-size: 24px; }
+  .quick-action-label { font-size: 11px; font-weight: 600; text-align: center; }
+  .qa-upload { background: #FFEBEE; color: #E30613; }
+  .qa-folder { background: #FFF3E0; color: #F57C00; }
+  .qa-share  { background: #E3F2FD; color: #1565C0; }
+  .qa-bin    { background: #F3E5F5; color: #7B1FA2; }
+
+  /* ── Recent file cards (horizontal scroll) ── */
+  .recent-cards {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+  }
+  .recent-cards::-webkit-scrollbar { display: none; }
+  .recent-card {
+    width: 130px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .recent-card:active { opacity: 0.7; }
+  .recent-card-type { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+  .recent-card-icon { font-size: 22px; margin-bottom: 8px; }
+  .recent-card-name { font-size: 11px; font-weight: 600; color: #1A1A1C; line-height: 1.3; margin-bottom: 4px; }
+  .recent-card-date { font-size: 10px; color: #8E8E93; margin-bottom: 4px; }
+  .recent-card-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .card-xlsx { background: #E8F5E9; }
+  .card-xlsx .recent-card-type { color: #2E7D32; }
+  .card-xlsx .recent-card-badge { background: #C8E6C9; color: #1B5E20; }
+  .card-pdf  { background: #FFEBEE; }
+  .card-pdf  .recent-card-type { color: #B71C1C; }
+  .card-pdf  .recent-card-badge { background: #FFCDD2; color: #B71C1C; }
+  .card-pptx { background: #FFF3E0; }
+  .card-pptx .recent-card-type { color: #E65100; }
+  .card-pptx .recent-card-badge { background: #FFE0B2; color: #BF360C; }
+
+  /* ── File list (used in Home recents & Files screen) ── */
+  .file-list { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 8px; }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    padding: 0 12px;
+    background: #fff;
+    border-radius: 14px;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    transition: background 0.12s;
+  }
+  .file-row:active { background: #F5F5F5; }
+
+  .file-type-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .badge-pdf  { background: #FFEBEE; color: #B71C1C; }
+  .badge-xlsx { background: #E8F5E9; color: #2E7D32; }
+  .badge-pptx { background: #FFF3E0; color: #E65100; }
+  .badge-docx { background: #E3F2FD; color: #1565C0; }
+  .badge-mp4  { background: #F3E5F5; color: #6A1B9A; }
+  .badge-fld  { background: #FFF8E1; color: #F57F17; }
+
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 14px; font-weight: 600; color: #1A1A1C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-meta { font-size: 12px; color: #8E8E93; margin-top: 2px; }
+
+  .file-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 8px;
+    color: #8E8E93;
+  }
+  .icon-btn:active { background: #F0F0F0; }
+  .icon-btn .material-icons { font-size: 20px; }
+
+  /* ── Folder rows ── */
+  .folder-row {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    padding: 0 12px;
+    background: #fff;
+    border-radius: 14px;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    transition: background 0.12s;
+  }
+  .folder-row:active { background: #F5F5F5; }
+  .folder-icon-wrap {
+    width: 40px; height: 40px;
+    background: #FFF8E1;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .folder-icon-wrap .material-icons { font-size: 24px; color: #F9A825; }
+  .folder-info { flex: 1; min-width: 0; }
+  .folder-name { font-size: 14px; font-weight: 600; color: #1A1A1C; }
+  .folder-meta { font-size: 12px; color: #8E8E93; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .access-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .ab-public-read   { background: #E8F5E9; color: #2E7D32; }
+  .ab-public-write  { background: #E3F2FD; color: #1565C0; }
+  .ab-limit         { background: #FFF3E0; color: #E65100; }
+  .ab-private       { background: #FFEBEE; color: #B71C1C; }
+  .ab-upper         { background: #F3E5F5; color: #6A1B9A; }
+  .ab-manager       { background: #ECEFF1; color: #37474F; }
+
+  /* ── Tab bar ── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 84px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px 28px;
+    background: transparent;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .tab-bar > * { pointer-events: auto; }
+
+  .tab-bar-tabs {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 40px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.13), inset 0 0 0 1px rgba(255,255,255,0.9);
+    position: relative;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 14px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: background 0.15s;
+    min-width: 60px;
+  }
+  .tab-item.active { background: rgba(227,6,19,0.10); }
+  .tab-item .material-icons { font-size: 22px; color: #8E8E93; }
+  .tab-item.active .material-icons { color: #E30613; }
+  .tab-label { font-size: 10px; font-weight: 600; color: #8E8E93; }
+  .tab-item.active .tab-label { color: #E30613; }
+
+  .tab-add-btn {
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.13), inset 0 0 0 1px rgba(255,255,255,0.9);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .tab-add-btn:active { background: #F0F0F0; }
+  .tab-add-btn .material-icons { font-size: 24px; color: #1A1A1C; }
+
+  /* Bottom spacer to avoid tab bar overlap */
+  .tab-spacer { height: 90px; flex-shrink: 0; }
+
+  /* ── Path bar (Files screen) ── */
+  .path-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #E5E5EA;
+    flex-shrink: 0;
+  }
+  .path-back { color: #E30613; cursor: pointer; display: flex; align-items: center; }
+  .path-back .material-icons { font-size: 20px; }
+  .path-segment { font-size: 13px; color: #8E8E93; cursor: pointer; }
+  .path-segment.current { font-weight: 700; color: #1A1A1C; }
+  .path-sep { font-size: 13px; color: #C6C6C8; margin: 0 2px; }
+
+  /* ── Sort toolbar ── */
+  .sort-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    background: #F2F2F7;
+    gap: 12px;
+    border-bottom: 1px solid #E5E5EA;
+    flex-shrink: 0;
+  }
+  .sort-col {
+    display: flex; align-items: center; gap: 3px;
+    font-size: 13px; font-weight: 500; color: #8E8E93; cursor: pointer;
+  }
+  .sort-col.active { color: #E30613; font-weight: 600; }
+  .sort-col .material-icons { font-size: 14px; }
+  .sort-spacer { flex: 1; }
+  .sort-count { font-size: 12px; color: #8E8E93; }
+  .sort-toggle .material-icons { font-size: 20px; color: #8E8E93; cursor: pointer; }
+
+  /* ── Overlays & modals ── */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: none;
+    align-items: flex-end;
+    z-index: 200;
+  }
+  .overlay.visible { display: flex; }
+
+  .action-sheet {
+    width: 100%;
+    background: #fff;
+    border-radius: 24px 24px 0 0;
+    overflow: hidden;
+    max-height: 85%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: #C6C6C8;
+    border-radius: 2px;
+    margin: 10px auto 0;
+    flex-shrink: 0;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid #E5E5EA;
+    flex-shrink: 0;
+  }
+  .sheet-file-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+    flex-shrink: 0;
+  }
+  .sheet-file-info { flex: 1; min-width: 0; }
+  .sheet-file-name { font-size: 15px; font-weight: 700; color: #1A1A1C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-file-meta { font-size: 12px; color: #8E8E93; margin-top: 2px; }
+
+  .sheet-actions { overflow-y: auto; padding-bottom: 20px; }
+  .sheet-action-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 20px;
+    height: 54px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .sheet-action-row:active { background: #F5F5F5; }
+  .sheet-action-row .material-icons { font-size: 22px; color: #1A1A1C; }
+  .sheet-action-label { font-size: 15px; font-weight: 500; color: #1A1A1C; }
+  .sheet-action-row.danger .material-icons { color: #B3261E; }
+  .sheet-action-row.danger .sheet-action-label { color: #B3261E; }
+  .sheet-divider { height: 1px; background: #F2F2F7; margin: 4px 20px; }
+
+  /* ── Side Drawer overlay ── */
+  .drawer-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: none;
+    z-index: 300;
+  }
+  .drawer-overlay.visible { display: block; }
+
+  .drawer-panel {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 320px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0 16px 16px 0;
+    box-shadow: 8px 0 24px rgba(0,0,0,0.2);
+  }
+
+  /* Logo section */
+  .drawer-logo-section {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .drawer-logo {
+    font-size: 26px; font-weight: 800; color: #E30613; letter-spacing: 0.5px;
+  }
+
+  /* Project selector row */
+  .drawer-project-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 16px;
+    border-top: 1px solid #E5E5EA;
+    border-bottom: 1px solid #E5E5EA;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .drawer-red-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #E30613;
+    flex-shrink: 0;
+  }
+  .drawer-project-texts { flex: 1; }
+  .drawer-project-name { font-size: 15px; font-weight: 500; color: #1A1A1C; margin-bottom: 2px; }
+  .drawer-project-meta { font-size: 11px; color: #8E8E93; }
+  .drawer-chevron { font-size: 18px; color: #8E8E93; }
+
+  /* Nav items */
+  .drawer-nav { display: flex; flex-direction: column; }
+  .drawer-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 56px;
+    padding: 0 20px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .drawer-nav-item:active { background: #F5F5F5; }
+  .drawer-nav-icon { width: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .drawer-nav-item .material-icons { font-size: 22px; color: #1A1A1C; }
+  .drawer-nav-label { font-size: 17px; color: #1A1A1C; flex: 1; }
+
+  .drawer-sep { height: 1px; background: #E5E5EA; flex-shrink: 0; }
+  .drawer-spacer { flex: 1; }
+
+  /* User profile row */
+  .drawer-user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 60px;
+    padding: 0 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .drawer-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: #C6C6C8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #1A1A1C;
+    flex-shrink: 0;
+  }
+  .drawer-user-texts { flex: 1; }
+  .drawer-user-name { font-size: 15px; font-weight: 500; color: #1A1A1C; }
+  .drawer-user-email { font-size: 11px; color: #8E8E93; }
+
+  /* Copyright */
+  .drawer-copyright {
+    text-align: center;
+    padding: 8px 16px 20px;
+    flex-shrink: 0;
+  }
+  .drawer-copyright-text { font-size: 11px; color: #8E8E93; line-height: 1.5; }
+
+  /* ── Create Folder modal — centered card ── */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 400;
+    padding: 16px;
+  }
+  .modal-overlay.visible { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+
+  .modal-title { font-size: 22px; font-weight: 700; color: #1A1A1C; margin-bottom: 20px; }
+
+  .form-label { font-size: 13px; color: #8E8E93; margin-bottom: 6px; }
+  .form-input {
+    width: 100%;
+    height: 44px;
+    border: 1px solid #E0E0E5;
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 16px;
+    font-family: inherit;
+    color: #1A1A1C;
+    background: #F5F5F5;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: #1A1A1C; }
+
+  .form-textarea {
+    width: 100%;
+    height: 72px;
+    border: 1px solid #E0E0E5;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 16px;
+    font-family: inherit;
+    color: #C7C7CC;
+    background: #F5F5F5;
+    outline: none;
+    resize: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s;
+  }
+  .form-textarea:focus { border-color: #1A1A1C; color: #1A1A1C; }
+
+  .form-field { margin-bottom: 16px; }
+
+  .modal-btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn-cancel {
+    height: 44px;
+    padding: 0 16px;
+    border: none;
+    background: none;
+    font-size: 16px;
+    color: #1A1A1C;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-create {
+    height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 10px;
+    background: #1A1A1C;
+    font-size: 16px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.15s;
+  }
+  .btn-create:hover { opacity: 0.85; }
+
+  /* ── Home-specific ── */
+  #screen-home .scroll-area { padding-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="phone-frame">
+
+  <!-- ════════════════════════════════════════ -->
+  <!--  SCREEN 1 — HOME                        -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <!-- Status bar -->
+    <div class="status-bar" style="background:#fff;">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <span class="material-icons">signal_cellular_alt</span>
+        <span class="material-icons">wifi</span>
+        <span class="material-icons">battery_full</span>
+      </div>
+    </div>
+    <!-- Nav bar -->
+    <div class="nav-bar">
+      <div class="nav-icon" onclick="openDrawer()">
+        <span class="material-icons">menu</span>
+      </div>
+      <div class="nav-bar-logo">DOX</div>
+      <div class="nav-icon">
+        <span class="material-icons">notifications_none</span>
+      </div>
+    </div>
+
+    <!-- Scrollable content -->
+    <div class="scroll-area">
+      <!-- Storage / greeting card -->
+      <div class="storage-card">
+        <div class="storage-greeting">Good morning 👋</div>
+        <div class="storage-name">Kenji Tanaka</div>
+        <div class="storage-project">Acme Project</div>
+        <div class="storage-bar-row">
+          <span class="storage-label">Storage used</span>
+          <span class="storage-amount">14.8 GB / 50 GB</span>
+        </div>
+        <div class="storage-bar-track">
+          <div class="storage-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-header">
+        <span class="section-title">Quick Actions</span>
+      </div>
+      <div class="quick-actions">
+        <div class="quick-action-tile qa-upload" onclick="showScreen('screen-home')">
+          <span class="material-icons">upload</span>
+          <span class="quick-action-label">Upload</span>
+        </div>
+        <div class="quick-action-tile qa-folder" onclick="openCreateFolder()">
+          <span class="material-icons">create_new_folder</span>
+          <span class="quick-action-label">New Folder</span>
+        </div>
+        <div class="quick-action-tile qa-share" onclick="showScreen('screen-home')">
+          <span class="material-icons">share</span>
+          <span class="quick-action-label">Share</span>
+        </div>
+        <div class="quick-action-tile qa-bin" onclick="showScreen('screen-home')">
+          <span class="material-icons">delete_outline</span>
+          <span class="quick-action-label">Recycle Bin</span>
+        </div>
+      </div>
+
+      <!-- Recent Files — horizontal cards -->
+      <div class="section-header">
+        <span class="section-title">Recent Files</span>
+        <span class="section-see-all" onclick="showScreen('screen-files')">See all</span>
+      </div>
+      <div class="recent-cards">
+        <div class="recent-card card-pdf" onclick="openFileMenu('pdf')">
+          <div class="recent-card-type">PDF</div>
+          <div class="recent-card-name">Acme_Proposal_2026.pdf</div>
+          <div class="recent-card-date">Today · 3.2 MB</div>
+          <span class="recent-card-badge" style="background:#FFCDD2;color:#B71C1C;">PDF</span>
+        </div>
+        <div class="recent-card card-xlsx" onclick="openFileMenu('xlsx')">
+          <div class="recent-card-type">XLSX</div>
+          <div class="recent-card-name">Q3_PriceSheet_v4.xlsx</div>
+          <div class="recent-card-date">Yesterday · 1.1 MB</div>
+          <span class="recent-card-badge" style="background:#C8E6C9;color:#1B5E20;">XLSX</span>
+        </div>
+        <div class="recent-card card-pptx" onclick="openFileMenu('pptx')">
+          <div class="recent-card-type">PPTX</div>
+          <div class="recent-card-name">ProductLine_2026.pptx</div>
+          <div class="recent-card-date">2 days ago · 8.4 MB</div>
+          <span class="recent-card-badge" style="background:#FFE0B2;color:#BF360C;">PPTX</span>
+        </div>
+      </div>
+
+      <!-- Recent List (all recent items) -->
+      <div class="section-header">
+        <span class="section-title">All Recent</span>
+      </div>
+      <div class="file-list">
+        <div class="file-row" onclick="openFileMenu('pdf')">
+          <div class="file-type-badge badge-pdf">PDF</div>
+          <div class="file-info">
+            <div class="file-name">Acme_Proposal_2026.pdf</div>
+            <div class="file-meta">3.2 MB · Today · Acme Project</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFileMenu('pdf')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="file-row" onclick="openFileMenu('xlsx')">
+          <div class="file-type-badge badge-xlsx">XLSX</div>
+          <div class="file-info">
+            <div class="file-name">Q3_PriceSheet_v4.xlsx</div>
+            <div class="file-meta">1.1 MB · Yesterday · Acme Project</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFileMenu('xlsx')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="file-row" onclick="openFileMenu('pptx')">
+          <div class="file-type-badge badge-pptx">PPTX</div>
+          <div class="file-info">
+            <div class="file-name">ProductLine_2026.pptx</div>
+            <div class="file-meta">8.4 MB · 2 days ago · Acme Project</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFileMenu('pptx')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-spacer"></div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-tabs">
+        <div class="tab-item active" onclick="showScreen('screen-home')">
+          <span class="material-icons">home</span>
+          <span class="tab-label">Home</span>
+        </div>
+        <div class="tab-item" onclick="showScreen('screen-files')">
+          <span class="material-icons">folder_open</span>
+          <span class="tab-label">Files</span>
+        </div>
+        <div class="tab-item" onclick="showScreen('screen-home')">
+          <span class="material-icons">share</span>
+          <span class="tab-label">Share</span>
+        </div>
+      </div>
+      <div class="tab-add-btn" onclick="openCreateFolder()">
+        <span class="material-icons">add</span>
+      </div>
+    </div>
+
+    <!-- Overlays for Home screen -->
+    <div class="overlay" id="home-file-overlay" onclick="closeFileMenu()">
+      <div class="action-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <div class="sheet-file-icon badge-pdf" id="home-sheet-icon">PDF</div>
+          <div class="sheet-file-info">
+            <div class="sheet-file-name" id="home-sheet-name">Acme_Proposal_2026.pdf</div>
+            <div class="sheet-file-meta" id="home-sheet-meta">3.2 MB · Today</div>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <div class="sheet-action-row"><span class="material-icons">download</span><span class="sheet-action-label">Download</span></div>
+          <div class="sheet-action-row"><span class="material-icons">link</span><span class="sheet-action-label">Share link</span></div>
+          <div class="sheet-action-row"><span class="material-icons">offline_pin</span><span class="sheet-action-label">Make available offline</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">drive_file_move</span><span class="sheet-action-label">Move to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">file_copy</span><span class="sheet-action-label">Copy to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">history</span><span class="sheet-action-label">Revision history</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">star_border</span><span class="sheet-action-label">Favourite</span></div>
+          <div class="sheet-action-row"><span class="material-icons">edit</span><span class="sheet-action-label">Rename</span></div>
+          <div class="sheet-action-row"><span class="material-icons">comment</span><span class="sheet-action-label">Edit comment</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row danger"><span class="material-icons">delete_outline</span><span class="sheet-action-label">Delete</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Folder modal (Home) — centered card, matches Figma -->
+    <div class="modal-overlay" id="home-create-overlay" onclick="closeCreateFolder()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-title">Create new folder</div>
+        <div class="form-field">
+          <div class="form-label">Folder name</div>
+          <input class="form-input" type="text" value="Q4_2026_Acme_Deliverables" maxlength="255">
+        </div>
+        <div class="form-field">
+          <div class="form-label">Comment (Optional)</div>
+          <textarea class="form-textarea" placeholder="Folder for Q4 deliverables — Acme Corp engagement. Access: Limit."></textarea>
+        </div>
+        <div class="modal-btn-row">
+          <button class="btn-cancel" onclick="closeCreateFolder()">Cancel</button>
+          <button class="btn-create" onclick="closeCreateFolder()">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer (Home) — white background, matches Figma -->
+    <div class="drawer-overlay" id="home-drawer-overlay" onclick="closeDrawer()">
+      <div class="drawer-panel" onclick="event.stopPropagation()">
+        <!-- Logo -->
+        <div class="drawer-logo-section">
+          <span class="drawer-logo">DOX</span>
+        </div>
+        <!-- Project selector -->
+        <div class="drawer-project-row">
+          <div class="drawer-red-dot"></div>
+          <div class="drawer-project-texts">
+            <div class="drawer-project-name">IIJ DOX — Sales East</div>
+            <div class="drawer-project-meta">Project 14.8 GB  ·  Plan 50 GB</div>
+          </div>
+          <span class="drawer-chevron">›</span>
+        </div>
+        <!-- Nav items -->
+        <div class="drawer-nav">
+          <div class="drawer-nav-item" onclick="closeDrawer(); showScreen('screen-files')">
+            <div class="drawer-nav-icon"><span class="material-icons">mail_outline</span></div>
+            <span class="drawer-nav-label">My Files</span>
+          </div>
+          <div class="drawer-nav-item" onclick="closeDrawer()">
+            <div class="drawer-nav-icon"><span class="material-icons">offline_pin</span></div>
+            <span class="drawer-nav-label">Offline Files</span>
+          </div>
+          <div class="drawer-nav-item" onclick="closeDrawer()">
+            <div class="drawer-nav-icon"><span class="material-icons">settings</span></div>
+            <span class="drawer-nav-label">Settings</span>
+          </div>
+        </div>
+        <div class="drawer-sep"></div>
+        <div class="drawer-spacer"></div>
+        <div class="drawer-sep"></div>
+        <!-- User profile -->
+        <div class="drawer-user-row">
+          <div class="drawer-avatar">KT</div>
+          <div class="drawer-user-texts">
+            <div class="drawer-user-name">Kenji Tanaka</div>
+            <div class="drawer-user-email">kenji.tanaka@acme.co.jp</div>
+          </div>
+          <span class="drawer-chevron">›</span>
+        </div>
+        <!-- Help & Feedback -->
+        <div class="drawer-nav-item" onclick="closeDrawer()">
+          <div class="drawer-nav-icon"><span class="material-icons">help_outline</span></div>
+          <span class="drawer-nav-label">Help &amp; Feedback</span>
+        </div>
+        <!-- Sign out -->
+        <div class="drawer-nav-item" onclick="closeDrawer()">
+          <div class="drawer-nav-icon"><span class="material-icons">vpn_key</span></div>
+          <span class="drawer-nav-label">Sign out</span>
+        </div>
+        <!-- Copyright -->
+        <div class="drawer-copyright">
+          <div class="drawer-copyright-text">IIJ Document Exchange Service<br>© Internet Initiative Japan Inc.</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /screen-home -->
+
+
+  <!-- ════════════════════════════════════════ -->
+  <!--  SCREEN 2 — FILES & FOLDERS             -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="screen" id="screen-files">
+    <div class="status-bar" style="background:#fff;">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <span class="material-icons">signal_cellular_alt</span>
+        <span class="material-icons">wifi</span>
+        <span class="material-icons">battery_full</span>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-icon" onclick="openDrawerFiles()">
+        <span class="material-icons">menu</span>
+      </div>
+      <div class="nav-bar-logo">DOX</div>
+      <div class="nav-icon">
+        <span class="material-icons">search</span>
+      </div>
+    </div>
+
+    <!-- Path bar -->
+    <div class="path-bar">
+      <div class="path-back" onclick="showScreen('screen-home')">
+        <span class="material-icons">chevron_left</span>
+      </div>
+      <span class="path-segment" onclick="showScreen('screen-home')">My Files</span>
+      <span class="path-sep">›</span>
+      <span class="path-segment current">Acme Project</span>
+    </div>
+
+    <!-- Sort toolbar -->
+    <div class="sort-toolbar">
+      <div class="sort-col active">
+        <span>Name</span>
+        <span class="material-icons">arrow_upward</span>
+      </div>
+      <div class="sort-col">
+        <span>Date</span>
+      </div>
+      <div class="sort-spacer"></div>
+      <span class="sort-count">7 items</span>
+      <div class="sort-toggle"><span class="material-icons">view_list</span></div>
+    </div>
+
+    <div class="scroll-area">
+      <div style="padding: 12px 16px 4px;">
+        <div style="font-size:12px;font-weight:600;color:#8E8E93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Folders</div>
+      </div>
+      <div class="file-list">
+        <div class="folder-row" onclick="showScreen('screen-files')">
+          <div class="folder-icon-wrap"><span class="material-icons">folder</span></div>
+          <div class="folder-info">
+            <div class="folder-name">Contracts &amp; Quotes</div>
+            <div class="folder-meta">
+              <span>12 items</span>
+              <span class="access-badge ab-limit">Limit</span>
+            </div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFolderMenu('Contracts &amp; Quotes', '12 items', 'Limit')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="folder-row" onclick="showScreen('screen-files')">
+          <div class="folder-icon-wrap"><span class="material-icons">folder</span></div>
+          <div class="folder-info">
+            <div class="folder-name">Presentations</div>
+            <div class="folder-meta">
+              <span>8 items</span>
+              <span class="access-badge ab-public-read">Public Read</span>
+            </div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFolderMenu('Presentations', '8 items', 'Public Read')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="folder-row" onclick="showScreen('screen-files')">
+          <div class="folder-icon-wrap"><span class="material-icons">folder</span></div>
+          <div class="folder-info">
+            <div class="folder-name">Technical Specs</div>
+            <div class="folder-meta">
+              <span>5 items</span>
+              <span class="access-badge ab-private">Private</span>
+            </div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFolderMenu('Technical Specs', '5 items', 'Private')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="folder-row" onclick="showScreen('screen-files')">
+          <div class="folder-icon-wrap"><span class="material-icons">folder</span></div>
+          <div class="folder-info">
+            <div class="folder-name">Meeting Notes</div>
+            <div class="folder-meta">
+              <span>3 items</span>
+              <span class="access-badge ab-public-write">Public Write</span>
+            </div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFolderMenu('Meeting Notes', '3 items', 'Public Write')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 14px 16px 4px;">
+        <div style="font-size:12px;font-weight:600;color:#8E8E93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Files</div>
+      </div>
+      <div class="file-list">
+        <div class="file-row" onclick="openFilesFileMenu('pdf')">
+          <div class="file-type-badge badge-pdf">PDF</div>
+          <div class="file-info">
+            <div class="file-name">Acme_Proposal_2026.pdf</div>
+            <div class="file-meta">3.2 MB · Today</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFilesFileMenu('pdf')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="file-row" onclick="openFilesFileMenu('xlsx')">
+          <div class="file-type-badge badge-xlsx">XLSX</div>
+          <div class="file-info">
+            <div class="file-name">Q3_PriceSheet_v4.xlsx</div>
+            <div class="file-meta">1.1 MB · Yesterday</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFilesFileMenu('xlsx')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+        <div class="file-row" onclick="openFilesFileMenu('pptx')">
+          <div class="file-type-badge badge-pptx">PPTX</div>
+          <div class="file-info">
+            <div class="file-name">ProductLine_2026.pptx</div>
+            <div class="file-meta">8.4 MB · 2 days ago</div>
+          </div>
+          <div class="file-row-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); openFilesFileMenu('pptx')">
+              <span class="material-icons">more_vert</span>
+            </button>
+            <button class="icon-btn"><span class="material-icons">chevron_right</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="tab-spacer"></div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-tabs">
+        <div class="tab-item" onclick="showScreen('screen-home')">
+          <span class="material-icons">home</span>
+          <span class="tab-label">Home</span>
+        </div>
+        <div class="tab-item active" onclick="showScreen('screen-files')">
+          <span class="material-icons">folder_open</span>
+          <span class="tab-label">Files</span>
+        </div>
+        <div class="tab-item" onclick="showScreen('screen-home')">
+          <span class="material-icons">share</span>
+          <span class="tab-label">Share</span>
+        </div>
+      </div>
+      <div class="tab-add-btn" onclick="openFilesCreateFolder()">
+        <span class="material-icons">add</span>
+      </div>
+    </div>
+
+    <!-- File Menu overlay (Files screen) -->
+    <div class="overlay" id="files-file-overlay" onclick="closeFilesFileMenu()">
+      <div class="action-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <div class="sheet-file-icon badge-pdf" id="files-sheet-icon">PDF</div>
+          <div class="sheet-file-info">
+            <div class="sheet-file-name" id="files-sheet-name">Acme_Proposal_2026.pdf</div>
+            <div class="sheet-file-meta" id="files-sheet-meta">3.2 MB · Today</div>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <div class="sheet-action-row"><span class="material-icons">download</span><span class="sheet-action-label">Download</span></div>
+          <div class="sheet-action-row"><span class="material-icons">link</span><span class="sheet-action-label">Share link</span></div>
+          <div class="sheet-action-row"><span class="material-icons">offline_pin</span><span class="sheet-action-label">Make available offline</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">drive_file_move</span><span class="sheet-action-label">Move to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">file_copy</span><span class="sheet-action-label">Copy to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">history</span><span class="sheet-action-label">Revision history</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">star_border</span><span class="sheet-action-label">Favourite</span></div>
+          <div class="sheet-action-row"><span class="material-icons">edit</span><span class="sheet-action-label">Rename</span></div>
+          <div class="sheet-action-row"><span class="material-icons">comment</span><span class="sheet-action-label">Edit comment</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row danger"><span class="material-icons">delete_outline</span><span class="sheet-action-label">Delete</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Folder Menu overlay (Files screen) -->
+    <div class="overlay" id="files-folder-overlay" onclick="closeFilesfolderMenu()">
+      <div class="action-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <div class="sheet-file-icon badge-fld" id="files-folder-icon" style="font-size:22px; background:#FFF8E1; color:#F9A825;">
+            <span class="material-icons" style="font-size:22px;color:#F9A825;">folder</span>
+          </div>
+          <div class="sheet-file-info">
+            <div class="sheet-file-name" id="files-folder-name">Contracts &amp; Quotes</div>
+            <div class="sheet-file-meta" id="files-folder-meta">12 items · Limit</div>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <div class="sheet-action-row"><span class="material-icons">download</span><span class="sheet-action-label">Download</span></div>
+          <div class="sheet-action-row"><span class="material-icons">link</span><span class="sheet-action-label">Share link</span></div>
+          <div class="sheet-action-row"><span class="material-icons">manage_accounts</span><span class="sheet-action-label">Manage access / Permissions</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">drive_file_move</span><span class="sheet-action-label">Move to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">file_copy</span><span class="sheet-action-label">Copy to…</span></div>
+          <div class="sheet-action-row"><span class="material-icons">history</span><span class="sheet-action-label">Revision history</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row"><span class="material-icons">star_border</span><span class="sheet-action-label">Favourite</span></div>
+          <div class="sheet-action-row"><span class="material-icons">edit</span><span class="sheet-action-label">Rename</span></div>
+          <div class="sheet-action-row"><span class="material-icons">comment</span><span class="sheet-action-label">Edit comment</span></div>
+          <div class="sheet-divider"></div>
+          <div class="sheet-action-row danger"><span class="material-icons">delete_outline</span><span class="sheet-action-label">Delete</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Folder modal (Files screen) -->
+    <!-- Create Folder modal (Files screen) — centered card, matches Figma -->
+    <div class="modal-overlay" id="files-create-overlay" onclick="closeFilesCreateFolder()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-title">Create new folder</div>
+        <div class="form-field">
+          <div class="form-label">Folder name</div>
+          <input class="form-input" type="text" value="Q4_2026_Acme_Deliverables" maxlength="255">
+        </div>
+        <div class="form-field">
+          <div class="form-label">Comment (Optional)</div>
+          <textarea class="form-textarea" placeholder="Folder for Q4 deliverables — Acme Corp engagement. Access: Limit."></textarea>
+        </div>
+        <div class="modal-btn-row">
+          <button class="btn-cancel" onclick="closeFilesCreateFolder()">Cancel</button>
+          <button class="btn-create" onclick="closeFilesCreateFolder()">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer (Files screen) — white background, matches Figma -->
+    <div class="drawer-overlay" id="files-drawer-overlay" onclick="closeDrawerFiles()">
+      <div class="drawer-panel" onclick="event.stopPropagation()">
+        <div class="drawer-logo-section">
+          <span class="drawer-logo">DOX</span>
+        </div>
+        <div class="drawer-project-row">
+          <div class="drawer-red-dot"></div>
+          <div class="drawer-project-texts">
+            <div class="drawer-project-name">IIJ DOX — Sales East</div>
+            <div class="drawer-project-meta">Project 14.8 GB  ·  Plan 50 GB</div>
+          </div>
+          <span class="drawer-chevron">›</span>
+        </div>
+        <div class="drawer-nav">
+          <div class="drawer-nav-item" onclick="closeDrawerFiles(); showScreen('screen-files')">
+            <div class="drawer-nav-icon"><span class="material-icons">mail_outline</span></div>
+            <span class="drawer-nav-label">My Files</span>
+          </div>
+          <div class="drawer-nav-item" onclick="closeDrawerFiles()">
+            <div class="drawer-nav-icon"><span class="material-icons">offline_pin</span></div>
+            <span class="drawer-nav-label">Offline Files</span>
+          </div>
+          <div class="drawer-nav-item" onclick="closeDrawerFiles()">
+            <div class="drawer-nav-icon"><span class="material-icons">settings</span></div>
+            <span class="drawer-nav-label">Settings</span>
+          </div>
+        </div>
+        <div class="drawer-sep"></div>
+        <div class="drawer-spacer"></div>
+        <div class="drawer-sep"></div>
+        <div class="drawer-user-row">
+          <div class="drawer-avatar">KT</div>
+          <div class="drawer-user-texts">
+            <div class="drawer-user-name">Kenji Tanaka</div>
+            <div class="drawer-user-email">kenji.tanaka@acme.co.jp</div>
+          </div>
+          <span class="drawer-chevron">›</span>
+        </div>
+        <div class="drawer-nav-item" onclick="closeDrawerFiles()">
+          <div class="drawer-nav-icon"><span class="material-icons">help_outline</span></div>
+          <span class="drawer-nav-label">Help &amp; Feedback</span>
+        </div>
+        <div class="drawer-nav-item" onclick="closeDrawerFiles()">
+          <div class="drawer-nav-icon"><span class="material-icons">vpn_key</span></div>
+          <span class="drawer-nav-label">Sign out</span>
+        </div>
+        <div class="drawer-copyright">
+          <div class="drawer-copyright-text">IIJ Document Exchange Service<br>© Internet Initiative Japan Inc.</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /screen-files -->
+
+</div><!-- /phone-frame -->
+
+<script>
+  // ── Screen switching ──────────────────────────────────────────────
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.remove('active');
+      s.style.display = '';
+    });
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+  }
+
+  // ── Home: File Menu ───────────────────────────────────────────────
+  const fileData = {
+    pdf:  { badge: 'PDF',  badgeClass: 'badge-pdf',  name: 'Acme_Proposal_2026.pdf',  meta: '3.2 MB · Today' },
+    xlsx: { badge: 'XLSX', badgeClass: 'badge-xlsx', name: 'Q3_PriceSheet_v4.xlsx',   meta: '1.1 MB · Yesterday' },
+    pptx: { badge: 'PPTX', badgeClass: 'badge-pptx', name: 'ProductLine_2026.pptx',  meta: '8.4 MB · 2 days ago' },
+  };
+
+  function openFileMenu(type) {
+    const d = fileData[type] || fileData.pdf;
+    const icon = document.getElementById('home-sheet-icon');
+    icon.className = 'sheet-file-icon ' + d.badgeClass;
+    icon.textContent = d.badge;
+    document.getElementById('home-sheet-name').textContent = d.name;
+    document.getElementById('home-sheet-meta').textContent = d.meta;
+    document.getElementById('home-file-overlay').classList.add('visible');
+  }
+  function closeFileMenu() {
+    document.getElementById('home-file-overlay').classList.remove('visible');
+  }
+
+  // ── Files screen: File Menu ───────────────────────────────────────
+  function openFilesFileMenu(type) {
+    const d = fileData[type] || fileData.pdf;
+    const icon = document.getElementById('files-sheet-icon');
+    icon.className = 'sheet-file-icon ' + d.badgeClass;
+    icon.textContent = d.badge;
+    document.getElementById('files-sheet-name').textContent = d.name;
+    document.getElementById('files-sheet-meta').textContent = d.meta;
+    document.getElementById('files-file-overlay').classList.add('visible');
+  }
+  function closeFilesFileMenu() {
+    document.getElementById('files-file-overlay').classList.remove('visible');
+  }
+
+  // ── Files screen: Folder Menu ─────────────────────────────────────
+  function openFolderMenu(name, count, access) {
+    document.getElementById('files-folder-name').textContent = name;
+    document.getElementById('files-folder-meta').textContent = count + ' · ' + access;
+    document.getElementById('files-folder-overlay').classList.add('visible');
+  }
+  function closeFilesfolderMenu() {
+    document.getElementById('files-folder-overlay').classList.remove('visible');
+  }
+
+  // ── Drawer (Home) ─────────────────────────────────────────────────
+  function openDrawer() {
+    document.getElementById('home-drawer-overlay').classList.add('visible');
+  }
+  function closeDrawer() {
+    document.getElementById('home-drawer-overlay').classList.remove('visible');
+  }
+
+  // ── Drawer (Files) ────────────────────────────────────────────────
+  function openDrawerFiles() {
+    document.getElementById('files-drawer-overlay').classList.add('visible');
+  }
+  function closeDrawerFiles() {
+    document.getElementById('files-drawer-overlay').classList.remove('visible');
+  }
+
+  // ── Create Folder (Home) ──────────────────────────────────────────
+  function openCreateFolder() {
+    document.getElementById('home-create-overlay').classList.add('visible');
+  }
+  function closeCreateFolder() {
+    document.getElementById('home-create-overlay').classList.remove('visible');
+  }
+
+  // ── Create Folder (Files) ─────────────────────────────────────────
+  function openFilesCreateFolder() {
+    document.getElementById('files-create-overlay').classList.add('visible');
+  }
+  function closeFilesCreateFolder() {
+    document.getElementById('files-create-overlay').classList.remove('visible');
+  }
+
+  // ── Access level picker ───────────────────────────────────────────
+  function selectAccess(el) {
+    // Find the parent access-level-list and deselect all
+    const list = el.closest('.access-level-list');
+    list.querySelectorAll('.access-level-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+</script>
+</body>
+</html>
