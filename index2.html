@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOX Mobile — Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #d1d1d6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    font-family: 'Roboto', sans-serif;
+  }
+
+  /* ─── Phone Frame ─── */
+  .phone-frame {
+    width: 412px;
+    height: 844px;
+    border-radius: 44px;
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow:
+      0 0 0 2px #b0b0b0,
+      0 0 0 8px #1a1a1c,
+      0 40px 100px rgba(0,0,0,0.55);
+    flex-shrink: 0;
+  }
+
+  /* ─── Screens ─── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .screen.active { display: flex; }
+
+  /* ─── Status Bar ─── */
+  .statusbar {
+    height: 52px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px 10px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .statusbar-time {
+    font-size: 16px;
+    font-weight: 500;
+    color: #000;
+  }
+  .statusbar-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .statusbar-icons .material-icons {
+    font-size: 18px;
+    color: #000;
+  }
+  .battery-icon {
+    width: 28px;
+    height: 14px;
+    border: 1.5px solid #000;
+    border-radius: 3px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 1.5px;
+  }
+  .battery-icon::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 5px;
+    background: #000;
+    border-radius: 0 1px 1px 0;
+  }
+  .battery-fill {
+    background: #4cd964;
+    height: 100%;
+    width: 70%;
+    border-radius: 1px;
+  }
+
+  /* ─── Top Nav Bar (search row) ─── */
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  .icon-btn .material-icons { font-size: 24px; color: #000; }
+  .icon-btn:active { background: rgba(0,0,0,0.06); }
+
+  .search-bar {
+    flex: 1;
+    height: 38px;
+    background: #f8f9f7;
+    border: 1px solid #f4f4f4;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    cursor: text;
+  }
+  .search-bar span {
+    font-size: 15px;
+    color: #757575;
+    font-family: 'Roboto', sans-serif;
+  }
+
+  /* ─── Section Title Row ─── */
+  .section-title-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px 4px;
+    flex-shrink: 0;
+  }
+  .section-title {
+    flex: 1;
+    font-size: 22px;
+    font-weight: 400;
+    color: #000;
+    line-height: 28px;
+    font-family: 'Roboto', sans-serif;
+  }
+  .section-title-row .material-icons {
+    font-size: 24px;
+    color: #000;
+    cursor: pointer;
+  }
+
+  /* ─── Filter Chips ─── */
+  .chips-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid #dddddd;
+    background: #ffffff;
+    font-size: 12px;
+    color: #000;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.4px;
+    font-family: 'Roboto', sans-serif;
+  }
+  .chip .material-icons { font-size: 16px; color: #555; }
+  .chip.active {
+    border-color: #e02828;
+    background: rgba(255, 122, 122, 0.15);
+  }
+  .chip.active .material-icons { color: #e02828; }
+
+  /* ─── Sort Row ─── */
+  .sort-row {
+    display: flex;
+    align-items: center;
+    padding: 4px 16px 6px;
+    flex-shrink: 0;
+  }
+  .sort-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #5d5e64;
+    letter-spacing: 0.5px;
+  }
+  .sort-row .material-icons {
+    font-size: 16px;
+    color: #5d5e64;
+    margin-left: 4px;
+  }
+
+  /* ─── File List ─── */
+  .file-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0 90px;
+    scrollbar-width: none;
+  }
+  .file-list::-webkit-scrollbar { display: none; }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    min-height: 53px;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+    transition: background 0.15s;
+  }
+  .file-row:hover { background: rgba(0,0,0,0.03); }
+  .file-row:active { background: rgba(0,0,0,0.06); }
+
+  .file-icon-wrap {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .file-icon-wrap .material-icons { font-size: 24px; }
+  .icon-folder { color: #f5a623; }
+  .icon-doc { color: #2196f3; }
+  .icon-sheet { color: #4caf50; }
+  .icon-slide { color: #ff7043; }
+  .icon-video { color: #9c27b0; }
+  .icon-pdf { color: #f44336; }
+  .icon-zip { color: #607d8b; }
+  .icon-file { color: #9e9e9e; }
+
+  .file-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    justify-content: center;
+  }
+  .file-name {
+    font-size: 16px;
+    font-weight: 400;
+    color: #000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: normal;
+  }
+  .file-meta {
+    font-size: 12px;
+    color: #5d5e64;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: normal;
+  }
+
+  .more-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    flex-shrink: 0;
+    padding: 4px;
+  }
+  .more-btn .material-icons { font-size: 24px; color: #000; }
+  .more-btn:active { background: rgba(0,0,0,0.08); }
+
+  /* ─── Tab Bar ─── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 82px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 16px 24px;
+    background: transparent;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .tab-bar > * { pointer-events: auto; }
+
+  .tab-pills {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.08);
+    height: 52px;
+    gap: 0;
+  }
+
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 6px 4px;
+    transition: background 0.15s;
+    height: 44px;
+    border: none;
+    background: transparent;
+  }
+  .tab-item .material-icons { font-size: 20px; color: #666; }
+  .tab-item .tab-label { font-size: 10px; color: #666; font-weight: 400; display: none; }
+
+  .tab-item.active {
+    background: rgba(255, 122, 122, 0.15);
+    border-radius: 10px;
+  }
+  .tab-item.active .material-icons { color: #e02828; }
+  .tab-item.active .tab-label { display: block; color: #e02828; font-weight: 500; font-size: 10px; }
+
+  .tab-fab {
+    width: 52px;
+    height: 52px;
+    background: #333333;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    transition: background 0.2s;
+  }
+  .tab-fab .material-icons { font-size: 20px; color: #ffffff; }
+  .tab-fab:active { background: #555; }
+  .tab-fab.open { background: #e02828; }
+
+  /* ─── Overlay (Dimmed Background) ─── */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+  }
+  .overlay.visible { display: block; }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 352px;
+    height: 100%;
+    background: #ffffff;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 0 12px 12px 0;
+    overflow: hidden;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 100%;
+    background: transparent;
+    z-index: 290;
+    display: none;
+    cursor: pointer;
+  }
+  .sidebar-overlay.visible { display: block; }
+
+  .sidebar-logo {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 16px 0;
+    margin-bottom: 8px;
+  }
+  .dox-logo {
+    font-size: 28px;
+    font-weight: 700;
+    color: #0066cc;
+    letter-spacing: -1px;
+  }
+
+  .sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: none;
+  }
+  .sidebar-content::-webkit-scrollbar { display: none; }
+
+  .sidebar-workspace {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #dddddd;
+  }
+  .workspace-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #e02828;
+    flex-shrink: 0;
+  }
+  .workspace-info { flex: 1; }
+  .workspace-name {
+    font-size: 16px;
+    color: #000;
+  }
+  .workspace-meta {
+    font-size: 11px;
+    color: #5d5e64;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+    line-height: 16px;
+    margin-top: 2px;
+  }
+  .workspace-info .material-icons { font-size: 24px; color: #000; }
+
+  .sidebar-nav { display: flex; flex-direction: column; gap: 0; }
+  .sidebar-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .sidebar-nav-item:hover { opacity: 0.7; }
+  .sidebar-nav-item .material-icons { font-size: 24px; color: #000; flex-shrink: 0; }
+  .sidebar-nav-item span.nav-label {
+    font-size: 16px;
+    color: #000;
+  }
+
+  .sidebar-bottom {
+    border-top: 1px solid #f4f4f4;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .sidebar-user .material-icons { font-size: 24px; color: #000; }
+  .user-info { flex: 1; }
+  .user-name { font-size: 16px; color: #000; }
+  .user-ip { font-size: 11px; color: #5d5e64; letter-spacing: 0.5px; font-weight: 500; }
+
+  .sidebar-footer {
+    padding: 16px 0 8px;
+    border-top: 1px solid #f4f4f4;
+    margin-top: 8px;
+  }
+  .sidebar-footer p {
+    font-size: 12px;
+    color: #5d5e64;
+    text-align: center;
+    line-height: 16px;
+    letter-spacing: 0.4px;
+  }
+
+  /* ─── FAB Action Menu ─── */
+  .fab-actions {
+    position: absolute;
+    right: 16px;
+    bottom: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 250;
+    display: none;
+  }
+  .fab-actions.visible { display: flex; }
+
+  .fab-action-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 8px 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    cursor: pointer;
+    min-width: 0;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .fab-action-row:hover { background: #f5f5f5; }
+  .fab-action-row .material-icons { font-size: 24px; color: #000; }
+  .fab-action-row span.action-label { font-size: 16px; color: #000; }
+
+  /* ─── Modal (Create Folder) ─── */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 400;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.visible { display: flex; }
+
+  .modal {
+    width: 380px;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 6px 5px 9px rgba(0,0,0,0.08);
+    animation: modalIn 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0 16px;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .modal-title {
+    font-size: 22px;
+    font-weight: 400;
+    color: #000;
+    line-height: 28px;
+  }
+
+  .modal-fields { display: flex; flex-direction: column; gap: 12px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-label {
+    font-size: 10px;
+    color: #5d5e64;
+    letter-spacing: 0.4px;
+  }
+  .field-input {
+    height: 38px;
+    background: #f8f9f7;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 0 15px;
+    font-size: 15px;
+    color: #1e1e1e;
+    font-family: 'Roboto', sans-serif;
+    outline: none;
+  }
+  .field-input::placeholder { color: #b3b3b3; }
+  .field-input:focus { border-color: #e02828; }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-cancel {
+    height: 32px;
+    padding: 0 16px;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #000;
+    cursor: pointer;
+    letter-spacing: 0.25px;
+    font-family: 'Roboto', sans-serif;
+  }
+  .btn-cancel:hover { background: rgba(0,0,0,0.05); }
+  .btn-create {
+    height: 32px;
+    padding: 0 16px;
+    background: #333333;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #ffffff;
+    cursor: pointer;
+    letter-spacing: 0.25px;
+    font-family: 'Roboto', sans-serif;
+  }
+  .btn-create:hover { background: #555; }
+
+  /* ─── Bottom Sheet ─── */
+  .bottom-sheet-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 400;
+    display: none;
+  }
+  .bottom-sheet-overlay.visible { display: block; }
+
+  .bottom-sheet {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-radius: 16px 16px 0 0;
+    z-index: 401;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 80%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .bottom-sheet.visible { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 45px;
+    height: 4px;
+    background: #c6c6c8;
+    border-radius: 2px;
+    margin: 12px auto 8px;
+    flex-shrink: 0;
+  }
+
+  .sheet-file-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 16px 16px;
+    border-bottom: 1px solid #f4f4f4;
+    flex-shrink: 0;
+  }
+  .sheet-file-icon .material-icons {
+    font-size: 48px;
+    color: #4caf50;
+  }
+  .sheet-file-info { flex: 1; }
+  .sheet-file-name {
+    font-size: 16px;
+    font-weight: 400;
+    color: #000;
+    word-break: break-all;
+  }
+  .sheet-file-meta { font-size: 12px; color: #5d5e64; margin-top: 2px; }
+  .sheet-file-author { font-size: 14px; color: #000; margin-top: 2px; }
+
+  .sheet-file-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .sheet-file-btn {
+    height: 32px;
+    padding: 0 12px;
+    background: #333333;
+    border: none;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #ffffff;
+    cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .sheet-file-btn.outline {
+    background: transparent;
+    border: 1px solid #dddddd;
+    color: #000;
+  }
+
+  .sheet-actions {
+    overflow-y: auto;
+    flex: 1;
+    padding: 0 0 16px;
+    scrollbar-width: none;
+  }
+  .sheet-actions::-webkit-scrollbar { display: none; }
+
+  .sheet-action-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .sheet-action-row:hover { background: rgba(0,0,0,0.04); }
+  .sheet-action-row .material-icons { font-size: 24px; color: #000; }
+  .sheet-action-row span.action-text { font-size: 16px; color: #000; }
+  .sheet-action-row.danger .material-icons { color: #e02828; }
+  .sheet-action-row.danger span.action-text { color: #e02828; }
+
+  /* ─── Folder View Header ─── */
+  .folder-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+  .folder-header .material-icons { font-size: 24px; color: #000; }
+  .folder-title {
+    flex: 1;
+    font-size: 22px;
+    font-weight: 400;
+    color: #000;
+    line-height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .folder-controls {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px;
+    flex-shrink: 0;
+  }
+  .folder-sort {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .folder-sort .material-icons { font-size: 16px; color: #5d5e64; }
+
+  /* ─── Folder-only tab bar (just FAB) ─── */
+  .tab-bar-folder {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    padding: 0 16px 24px 0;
+    z-index: 100;
+  }
+
+  /* ─── Sidebar nav indicator ─── */
+  .active-indicator {
+    display: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e02828;
+    margin-left: auto;
+  }
+
+  /* ─── Scrollable content wrapper ─── */
+  .content-scroll {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: none;
+  }
+  .content-scroll::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 1: HOME
+  ═══════════════════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+
+    <!-- Sidebar overlay hit area -->
+    <div class="overlay" id="home-overlay" onclick="closeSidebar('home')"></div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="home-sidebar">
+      <div class="statusbar" style="background: transparent; padding-top: 20px;">
+        <span class="statusbar-time">3:59</span>
+        <div class="statusbar-icons">
+          <span class="material-icons">signal_cellular_alt</span>
+          <span class="material-icons">wifi</span>
+          <div class="battery-icon"><div class="battery-fill"></div></div>
+        </div>
+      </div>
+      <div class="sidebar-logo"><span class="dox-logo">DOX</span></div>
+      <div class="sidebar-content">
+        <div class="sidebar-workspace">
+          <div class="workspace-dot"></div>
+          <div class="workspace-info">
+            <div class="workspace-name">UX/UI Design</div>
+            <div class="workspace-meta">Project 5 KiB · Unlimited · Plan 9.8 TiB</div>
+          </div>
+          <span class="material-icons">chevron_right</span>
+        </div>
+        <div class="sidebar-nav">
+          <div class="sidebar-nav-item" onclick="closeSidebar('home')">
+            <span class="material-icons">mail</span>
+            <span class="nav-label">DOX Mail</span>
+          </div>
+          <div class="sidebar-nav-item" onclick="closeSidebar('home')">
+            <span class="material-icons">settings_suggest</span>
+            <span class="nav-label">Compose mail settings</span>
+          </div>
+          <div class="sidebar-nav-item" onclick="closeSidebar('home')">
+            <span class="material-icons">settings</span>
+            <span class="nav-label">Settings</span>
+          </div>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="sidebar-user">
+            <span class="material-icons">account_circle</span>
+            <div class="user-info">
+              <div class="user-name">David Carther</div>
+              <div class="user-ip">172.19.0.1</div>
+            </div>
+            <span class="material-icons">chevron_right</span>
+          </div>
+          <div class="sidebar-nav-item">
+            <span class="material-icons">help_outline</span>
+            <span class="nav-label">Help &amp; Feedback</span>
+          </div>
+          <div class="sidebar-nav-item">
+            <span class="material-icons">key</span>
+            <span class="nav-label">Sign out</span>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          <p>IIJ Document Exchange Service</p>
+          <p>© Internet Initiative Japan Inc.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="statusbar">
+      <span class="statusbar-time">3:59</span>
+      <div class="statusbar-icons">
+        <span class="material-icons">signal_cellular_alt</span>
+        <span class="material-icons">wifi</span>
+        <div class="battery-icon"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Top Nav -->
+    <div class="top-nav">
+      <button class="icon-btn" onclick="openSidebar('home')">
+        <span class="material-icons">menu</span>
+      </button>
+      <div class="search-bar">
+        <span class="material-icons" style="font-size:18px;color:#9e9e9e;margin-right:8px;">search</span>
+        <span>Search files and folders</span>
+      </div>
+    </div>
+
+    <!-- Section Title -->
+    <div class="section-title-row">
+      <span class="section-title">Recent files</span>
+      <span class="material-icons">grid_view</span>
+    </div>
+
+    <!-- Filter Chips -->
+    <div class="chips-row" id="home-chips">
+      <div class="chip active" onclick="selectChip(this,'home-chips')">All</div>
+      <div class="chip" onclick="selectChip(this,'home-chips')"><span class="material-icons">text_snippet</span>Document</div>
+      <div class="chip" onclick="selectChip(this,'home-chips')"><span class="material-icons">calendar_view_month</span>Spreadsheet</div>
+      <div class="chip" onclick="selectChip(this,'home-chips')"><span class="material-icons">slideshow</span>Presentation</div>
+      <div class="chip" onclick="selectChip(this,'home-chips')"><span class="material-icons">video_file</span>Video</div>
+      <div class="chip" onclick="selectChip(this,'home-chips')"><span class="material-icons">picture_as_pdf</span>PDF</div>
+    </div>
+
+    <!-- Sort Row -->
+    <div class="sort-row">
+      <span class="sort-label">Sorted by Date</span>
+      <span class="material-icons">expand_more</span>
+    </div>
+
+    <!-- File List -->
+    <div class="content-scroll">
+      <div class="file-list">
+        <div class="file-row" onclick="openBottomSheet()">
+          <div class="file-icon-wrap"><span class="material-icons icon-sheet">calendar_view_month</span></div>
+          <div class="file-info">
+            <div class="file-name">Spreadsheet24Jul.xlsx</div>
+            <div class="file-meta">1.24 MB • Modified 1h ago</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-doc">text_snippet</span></div>
+          <div class="file-info">
+            <div class="file-name">Doc_102325.docx</div>
+            <div class="file-meta">311 KB • 22 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-slide">slideshow</span></div>
+          <div class="file-info">
+            <div class="file-name">Presentation.pptx</div>
+            <div class="file-meta">24.1 MB • 18 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_180725.mp4</div>
+            <div class="file-meta">1.11 GB • 11 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-file">insert_drive_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Logs.log</div>
+            <div class="file-meta">93 KB • Modified 10 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-zip">folder_zip</span></div>
+          <div class="file-info">
+            <div class="file-name">Untitled.zip</div>
+            <div class="file-meta">1.44 MB • Modified 10 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openBottomSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet (reused on home) -->
+    <div class="bottom-sheet-overlay" id="home-sheet-overlay" onclick="closeBottomSheet()"></div>
+    <div class="bottom-sheet" id="home-bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-file-header">
+        <div class="sheet-file-icon"><span class="material-icons" style="font-size:48px;color:#4caf50;">calendar_view_month</span></div>
+        <div class="sheet-file-info">
+          <div class="sheet-file-name">Spreadsheet24Jul.xlsx</div>
+          <div class="sheet-file-meta">1.24 MB • Modified 1h ago</div>
+          <div class="sheet-file-author">Author: Lars Luisa</div>
+        </div>
+        <div class="sheet-file-btns">
+          <button class="sheet-file-btn">Download</button>
+          <button class="sheet-file-btn outline">Share</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">open_in_new</span><span class="action-text">Open</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">share</span><span class="action-text">Share</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">file_download</span><span class="action-text">Download</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">drive_file_rename_outline</span><span class="action-text">Rename</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">drive_file_move</span><span class="action-text">Move</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">content_copy</span><span class="action-text">Copy</span></div>
+        <div class="sheet-action-row danger" onclick="closeBottomSheet()"><span class="material-icons">delete</span><span class="action-text">Delete</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">info_outline</span><span class="action-text">Details</span></div>
+        <div class="sheet-action-row" onclick="closeBottomSheet()"><span class="material-icons">history</span><span class="action-text">Versions</span></div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-pills">
+        <button class="tab-item active" onclick="switchTab('home','home')">
+          <span class="material-icons">home</span>
+          <span class="tab-label">Home</span>
+        </button>
+        <button class="tab-item" onclick="showScreen('screen-files');setFilesTab()">
+          <span class="material-icons">folder</span>
+          <span class="tab-label">Files</span>
+        </button>
+        <button class="tab-item">
+          <span class="material-icons">share</span>
+          <span class="tab-label">Share</span>
+        </button>
+        <button class="tab-item">
+          <span class="material-icons">delete</span>
+          <span class="tab-label">Trash</span>
+        </button>
+      </div>
+      <button class="tab-fab" id="home-fab" onclick="openHomeFab()">
+        <span class="material-icons">add</span>
+      </button>
+    </div>
+
+  </div><!-- /screen-home -->
+
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 2: FILES AND FOLDERS
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-files">
+
+    <!-- Overlay for sidebar + fab actions + bottom sheet (shared) -->
+    <div class="overlay" id="files-overlay" onclick="closeFilesOverlay()"></div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="files-sidebar">
+      <div class="statusbar" style="background: transparent; padding-top: 20px;">
+        <span class="statusbar-time">3:59</span>
+        <div class="statusbar-icons">
+          <span class="material-icons">signal_cellular_alt</span>
+          <span class="material-icons">wifi</span>
+          <div class="battery-icon"><div class="battery-fill"></div></div>
+        </div>
+      </div>
+      <div class="sidebar-logo"><span class="dox-logo">DOX</span></div>
+      <div class="sidebar-content">
+        <div class="sidebar-workspace">
+          <div class="workspace-dot"></div>
+          <div class="workspace-info">
+            <div class="workspace-name">UX/UI Design</div>
+            <div class="workspace-meta">Project 5 KiB · Unlimited · Plan 9.8 TiB</div>
+          </div>
+          <span class="material-icons">chevron_right</span>
+        </div>
+        <div class="sidebar-nav">
+          <div class="sidebar-nav-item" onclick="closeSidebar('files')">
+            <span class="material-icons">mail</span>
+            <span class="nav-label">DOX Mail</span>
+          </div>
+          <div class="sidebar-nav-item" onclick="closeSidebar('files')">
+            <span class="material-icons">settings_suggest</span>
+            <span class="nav-label">Compose mail settings</span>
+          </div>
+          <div class="sidebar-nav-item" onclick="closeSidebar('files')">
+            <span class="material-icons">settings</span>
+            <span class="nav-label">Settings</span>
+          </div>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="sidebar-user">
+            <span class="material-icons">account_circle</span>
+            <div class="user-info">
+              <div class="user-name">David Carther</div>
+              <div class="user-ip">172.19.0.1</div>
+            </div>
+            <span class="material-icons">chevron_right</span>
+          </div>
+          <div class="sidebar-nav-item">
+            <span class="material-icons">help_outline</span>
+            <span class="nav-label">Help &amp; Feedback</span>
+          </div>
+          <div class="sidebar-nav-item">
+            <span class="material-icons">key</span>
+            <span class="nav-label">Sign out</span>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          <p>IIJ Document Exchange Service</p>
+          <p>© Internet Initiative Japan Inc.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAB Action Rows -->
+    <div class="fab-actions" id="files-fab-actions">
+      <div class="fab-action-row" onclick="openCreateFolder()">
+        <span class="material-icons">create_new_folder</span>
+        <span class="action-label">Create new folder</span>
+      </div>
+      <div class="fab-action-row" onclick="closeFilesOverlay()">
+        <span class="material-icons">file_upload</span>
+        <span class="action-label">Upload</span>
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="statusbar">
+      <span class="statusbar-time">3:59</span>
+      <div class="statusbar-icons">
+        <span class="material-icons">signal_cellular_alt</span>
+        <span class="material-icons">wifi</span>
+        <div class="battery-icon"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Top Nav -->
+    <div class="top-nav">
+      <button class="icon-btn" onclick="openSidebar('files')">
+        <span class="material-icons">menu</span>
+      </button>
+      <div class="search-bar">
+        <span class="material-icons" style="font-size:18px;color:#9e9e9e;margin-right:8px;">search</span>
+        <span>Search files and folders</span>
+      </div>
+    </div>
+
+    <!-- Section Title -->
+    <div class="section-title-row">
+      <span class="section-title">Files and folders</span>
+      <span class="material-icons">grid_view</span>
+    </div>
+
+    <!-- Filter Chips -->
+    <div class="chips-row" id="files-chips">
+      <div class="chip active" onclick="selectChip(this,'files-chips')">All</div>
+      <div class="chip" onclick="selectChip(this,'files-chips')"><span class="material-icons">text_snippet</span>Document</div>
+      <div class="chip" onclick="selectChip(this,'files-chips')"><span class="material-icons">calendar_view_month</span>Spreadsheet</div>
+      <div class="chip" onclick="selectChip(this,'files-chips')"><span class="material-icons">slideshow</span>Presentation</div>
+      <div class="chip" onclick="selectChip(this,'files-chips')"><span class="material-icons">video_file</span>Video</div>
+      <div class="chip" onclick="selectChip(this,'files-chips')"><span class="material-icons">picture_as_pdf</span>PDF</div>
+    </div>
+
+    <!-- Sort Row -->
+    <div class="sort-row">
+      <span class="sort-label">Sorted by Date</span>
+      <span class="material-icons">expand_more</span>
+    </div>
+
+    <!-- File List -->
+    <div class="content-scroll">
+      <div class="file-list">
+        <!-- Folders -->
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-folder">folder</span></div>
+          <div class="file-info">
+            <div class="file-name">Documents</div>
+            <div class="file-meta">211 MB • 22 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-folder">folder</span></div>
+          <div class="file-info">
+            <div class="file-name">Reports</div>
+            <div class="file-meta">1.11 MB • 18 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-folder">folder</span></div>
+          <div class="file-info">
+            <div class="file-name">Presentations</div>
+            <div class="file-meta">1.51 GB • 21 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row" onclick="showScreen('screen-folder')">
+          <div class="file-icon-wrap"><span class="material-icons icon-folder">folder</span></div>
+          <div class="file-info">
+            <div class="file-name">Meeting Recordings</div>
+            <div class="file-meta">211 MB • 11 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <!-- Files -->
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-doc">text_snippet</span></div>
+          <div class="file-info">
+            <div class="file-name">Doc_102325.docx</div>
+            <div class="file-meta">311 KB • 22 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-slide">slideshow</span></div>
+          <div class="file-info">
+            <div class="file-name">Presentation.pptx</div>
+            <div class="file-meta">24.1 MB • 18 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_180725.mp4</div>
+            <div class="file-meta">1.11 GB • Modified 11 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-file">insert_drive_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Logs.log</div>
+            <div class="file-meta">93 KB • Modified 10 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-zip">folder_zip</span></div>
+          <div class="file-info">
+            <div class="file-name">Untitled.zip</div>
+            <div class="file-meta">1.44 MB • Modified 10 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFilesSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet -->
+    <div class="bottom-sheet-overlay" id="files-sheet-overlay" onclick="closeFilesSheet()"></div>
+    <div class="bottom-sheet" id="files-bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-file-header">
+        <div class="sheet-file-icon"><span class="material-icons" style="font-size:48px;color:#4caf50;">calendar_view_month</span></div>
+        <div class="sheet-file-info">
+          <div class="sheet-file-name">Spreadsheet24Jul.xlsx</div>
+          <div class="sheet-file-meta">1.24 MB • Modified 1h ago</div>
+          <div class="sheet-file-author">Author: Lars Luisa</div>
+        </div>
+        <div class="sheet-file-btns">
+          <button class="sheet-file-btn">Download</button>
+          <button class="sheet-file-btn outline">Share</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">open_in_new</span><span class="action-text">Open</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">share</span><span class="action-text">Share</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">file_download</span><span class="action-text">Download</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">drive_file_rename_outline</span><span class="action-text">Rename</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">drive_file_move</span><span class="action-text">Move</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">content_copy</span><span class="action-text">Copy</span></div>
+        <div class="sheet-action-row danger" onclick="closeFilesSheet()"><span class="material-icons">delete</span><span class="action-text">Delete</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">info_outline</span><span class="action-text">Details</span></div>
+        <div class="sheet-action-row" onclick="closeFilesSheet()"><span class="material-icons">history</span><span class="action-text">Versions</span></div>
+      </div>
+    </div>
+
+    <!-- Create Folder Modal -->
+    <div class="modal-overlay" id="create-folder-modal" onclick="handleModalOverlayClick(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-title">Create new folder</div>
+        <div class="modal-fields">
+          <div class="field-group">
+            <label class="field-label">Folder name</label>
+            <input class="field-input" type="text" value="Presentations" placeholder="Enter folder name">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Comment (Optional)</label>
+            <input class="field-input" type="text" placeholder="Add your comment here">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeCreateFolder()">Cancel</button>
+          <button class="btn-create" onclick="closeCreateFolder()">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-pills">
+        <button class="tab-item" onclick="showScreen('screen-home')">
+          <span class="material-icons">home</span>
+          <span class="tab-label">Home</span>
+        </button>
+        <button class="tab-item active" id="files-tab-active">
+          <span class="material-icons">folder</span>
+          <span class="tab-label">Files</span>
+        </button>
+        <button class="tab-item">
+          <span class="material-icons">share</span>
+          <span class="tab-label">Share</span>
+        </button>
+        <button class="tab-item">
+          <span class="material-icons">delete</span>
+          <span class="tab-label">Trash</span>
+        </button>
+      </div>
+      <button class="tab-fab" id="files-fab" onclick="toggleFilesFab()">
+        <span class="material-icons" id="files-fab-icon">add</span>
+      </button>
+    </div>
+
+  </div><!-- /screen-files -->
+
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 3: INSIDE FOLDER — MEETING RECORDINGS
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-folder">
+
+    <!-- Status Bar -->
+    <div class="statusbar">
+      <span class="statusbar-time">3:59</span>
+      <div class="statusbar-icons">
+        <span class="material-icons">signal_cellular_alt</span>
+        <span class="material-icons">wifi</span>
+        <div class="battery-icon"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Folder Header -->
+    <div class="folder-header">
+      <button class="icon-btn" onclick="showScreen('screen-files')">
+        <span class="material-icons">arrow_back</span>
+      </button>
+      <span class="folder-title">Meeting Recordings</span>
+      <button class="icon-btn"><span class="material-icons">search</span></button>
+      <button class="icon-btn"><span class="material-icons">more_horiz</span></button>
+    </div>
+
+    <!-- Folder Controls -->
+    <div class="folder-controls">
+      <div class="folder-sort">
+        <span class="sort-label">Sorted by Date</span>
+        <span class="material-icons">expand_more</span>
+      </div>
+      <span class="material-icons" style="font-size:20px;color:#5d5e64;cursor:pointer;">grid_view</span>
+    </div>
+
+    <!-- File List -->
+    <div class="content-scroll">
+      <div class="file-list">
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_180725.mp4</div>
+            <div class="file-meta">1.11 GB • Modified 11 Jun 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_170725.mp4</div>
+            <div class="file-meta">980 MB • 17 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_160725.mp4</div>
+            <div class="file-meta">1.43 GB • 16 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_150725.mp4</div>
+            <div class="file-meta">756 MB • 15 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_140725.mp4</div>
+            <div class="file-meta">1.22 GB • 14 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_130725.mp4</div>
+            <div class="file-meta">899 MB • 13 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_120725.mp4</div>
+            <div class="file-meta">1.05 GB • 12 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_110725.mp4</div>
+            <div class="file-meta">1.11 GB • 11 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_100725.mp4</div>
+            <div class="file-meta">820 MB • 10 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_090725.mp4</div>
+            <div class="file-meta">1.31 GB • 9 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon-wrap"><span class="material-icons icon-video">video_file</span></div>
+          <div class="file-info">
+            <div class="file-name">Recording_080725.mp4</div>
+            <div class="file-meta">940 MB • 8 Jul 2025</div>
+          </div>
+          <button class="more-btn" onclick="event.stopPropagation();openFolderSheet()"><span class="material-icons">more_horiz</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet for folder -->
+    <div class="bottom-sheet-overlay" id="folder-sheet-overlay" onclick="closeFolderSheet()"></div>
+    <div class="bottom-sheet" id="folder-bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-file-header">
+        <div class="sheet-file-icon"><span class="material-icons" style="font-size:48px;color:#9c27b0;">video_file</span></div>
+        <div class="sheet-file-info">
+          <div class="sheet-file-name">Recording_180725.mp4</div>
+          <div class="sheet-file-meta">1.11 GB • Modified 11 Jun 2025</div>
+          <div class="sheet-file-author">Author: Lars Luisa</div>
+        </div>
+        <div class="sheet-file-btns">
+          <button class="sheet-file-btn">Download</button>
+          <button class="sheet-file-btn outline">Share</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">open_in_new</span><span class="action-text">Open</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">share</span><span class="action-text">Share</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">file_download</span><span class="action-text">Download</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">drive_file_rename_outline</span><span class="action-text">Rename</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">drive_file_move</span><span class="action-text">Move</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">content_copy</span><span class="action-text">Copy</span></div>
+        <div class="sheet-action-row danger" onclick="closeFolderSheet()"><span class="material-icons">delete</span><span class="action-text">Delete</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">info_outline</span><span class="action-text">Details</span></div>
+        <div class="sheet-action-row" onclick="closeFolderSheet()"><span class="material-icons">history</span><span class="action-text">Versions</span></div>
+      </div>
+    </div>
+
+    <!-- FAB only (no tab bar) -->
+    <div class="tab-bar-folder">
+      <button class="tab-fab" onclick="">
+        <span class="material-icons">add</span>
+      </button>
+    </div>
+
+  </div><!-- /screen-folder -->
+
+</div><!-- /phone-frame -->
+
+<script>
+  // ─── Screen Switching ───────────────────────────────────────────
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.remove('active');
+      s.style.display = '';
+    });
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+  }
+
+  // ─── Chip Selection ─────────────────────────────────────────────
+  function selectChip(chip, groupId) {
+    const group = document.getElementById(groupId);
+    group.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  }
+
+  // ─── Sidebar ────────────────────────────────────────────────────
+  function openSidebar(screen) {
+    const sidebar = document.getElementById(screen + '-sidebar');
+    const overlay = document.getElementById(screen + '-overlay');
+    if (sidebar) sidebar.classList.add('open');
+    if (overlay) overlay.classList.add('visible');
+  }
+
+  function closeSidebar(screen) {
+    const sidebar = document.getElementById(screen + '-sidebar');
+    const overlay = document.getElementById(screen + '-overlay');
+    if (sidebar) sidebar.classList.remove('open');
+    if (overlay) overlay.classList.remove('visible');
+  }
+
+  // ─── Home FAB (no sub-actions, just placeholder) ────────────────
+  function openHomeFab() {
+    // On home, FAB just opens — you can add upload/create folder logic here
+    showScreen('screen-files');
+    setFilesTab();
+  }
+
+  function setFilesTab() {
+    // Reset all tabs to inactive on files screen
+    // (tab-bar-active class is set in HTML)
+  }
+
+  // ─── Files Screen: FAB toggle + overlay ─────────────────────────
+  let filesFabOpen = false;
+
+  function toggleFilesFab() {
+    filesFabOpen = !filesFabOpen;
+    const fab = document.getElementById('files-fab');
+    const fabIcon = document.getElementById('files-fab-icon');
+    const fabActions = document.getElementById('files-fab-actions');
+    const overlay = document.getElementById('files-overlay');
+
+    if (filesFabOpen) {
+      fab.classList.add('open');
+      fabIcon.textContent = 'close';
+      fabActions.classList.add('visible');
+      overlay.classList.add('visible');
+    } else {
+      fab.classList.remove('open');
+      fabIcon.textContent = 'add';
+      fabActions.classList.remove('visible');
+      overlay.classList.remove('visible');
+    }
+  }
+
+  function closeFilesOverlay() {
+    filesFabOpen = false;
+    const fab = document.getElementById('files-fab');
+    const fabIcon = document.getElementById('files-fab-icon');
+    const fabActions = document.getElementById('files-fab-actions');
+    const overlay = document.getElementById('files-overlay');
+    const sidebar = document.getElementById('files-sidebar');
+
+    if (fab) { fab.classList.remove('open'); }
+    if (fabIcon) { fabIcon.textContent = 'add'; }
+    if (fabActions) fabActions.classList.remove('visible');
+    if (overlay) overlay.classList.remove('visible');
+    if (sidebar) sidebar.classList.remove('open');
+
+    // Also close any open sheets
+    closeFilesSheet();
+  }
+
+  // ─── Files Bottom Sheet ─────────────────────────────────────────
+  function openFilesSheet() {
+    const overlay = document.getElementById('files-sheet-overlay');
+    const sheet = document.getElementById('files-bottom-sheet');
+    overlay.classList.add('visible');
+    sheet.classList.add('visible');
+  }
+
+  function closeFilesSheet() {
+    const overlay = document.getElementById('files-sheet-overlay');
+    const sheet = document.getElementById('files-bottom-sheet');
+    if (overlay) overlay.classList.remove('visible');
+    if (sheet) sheet.classList.remove('visible');
+  }
+
+  // ─── Create Folder Modal ─────────────────────────────────────────
+  function openCreateFolder() {
+    // Close FAB menu first
+    filesFabOpen = false;
+    const fab = document.getElementById('files-fab');
+    const fabIcon = document.getElementById('files-fab-icon');
+    const fabActions = document.getElementById('files-fab-actions');
+    const overlay = document.getElementById('files-overlay');
+    if (fab) fab.classList.remove('open');
+    if (fabIcon) fabIcon.textContent = 'add';
+    if (fabActions) fabActions.classList.remove('visible');
+    if (overlay) overlay.classList.remove('visible');
+
+    const modal = document.getElementById('create-folder-modal');
+    modal.classList.add('visible');
+  }
+
+  function closeCreateFolder() {
+    const modal = document.getElementById('create-folder-modal');
+    modal.classList.remove('visible');
+  }
+
+  function handleModalOverlayClick(event) {
+    if (event.target === document.getElementById('create-folder-modal')) {
+      closeCreateFolder();
+    }
+  }
+
+  // ─── Home Bottom Sheet ───────────────────────────────────────────
+  function openBottomSheet() {
+    const overlay = document.getElementById('home-sheet-overlay');
+    const sheet = document.getElementById('home-bottom-sheet');
+    overlay.classList.add('visible');
+    sheet.classList.add('visible');
+  }
+
+  function closeBottomSheet() {
+    const overlay = document.getElementById('home-sheet-overlay');
+    const sheet = document.getElementById('home-bottom-sheet');
+    if (overlay) overlay.classList.remove('visible');
+    if (sheet) sheet.classList.remove('visible');
+  }
+
+  // ─── Folder Bottom Sheet ─────────────────────────────────────────
+  function openFolderSheet() {
+    const overlay = document.getElementById('folder-sheet-overlay');
+    const sheet = document.getElementById('folder-bottom-sheet');
+    overlay.classList.add('visible');
+    sheet.classList.add('visible');
+  }
+
+  function closeFolderSheet() {
+    const overlay = document.getElementById('folder-sheet-overlay');
+    const sheet = document.getElementById('folder-bottom-sheet');
+    if (overlay) overlay.classList.remove('visible');
+    if (sheet) sheet.classList.remove('visible');
+  }
+</script>
+</body>
+</html>
